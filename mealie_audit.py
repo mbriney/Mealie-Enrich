@@ -5,12 +5,12 @@ Fetches your full recipe library and produces a JSON report.
 Usage: python3 mealie_audit.py
 """
 
-import json
+import json, os, os
 import time
 import subprocess
 
-MEALIE_URL = "https://your-mealie-instance.com"
-TOKEN = "YOUR_MEALIE_API_TOKEN"
+MEALIE_URL = os.environ.get("MEALIE_URL", "https://your-mealie-instance.com")
+TOKEN = os.environ.get("MEALIE_TOKEN", "YOUR_MEALIE_API_TOKEN")
 
 def get(path):
     url = MEALIE_URL + path

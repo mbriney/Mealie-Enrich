@@ -5,10 +5,10 @@ Creates 4 cookbooks with dynamic tag/category filters.
 Usage: python3 mealie_cookbooks.py
 """
 
-import json, subprocess
+import json, subprocess, os
 
-MEALIE_URL = "https://your-mealie-instance.com"
-TOKEN = "YOUR_MEALIE_API_TOKEN"
+MEALIE_URL = os.environ.get("MEALIE_URL", "https://your-mealie-instance.com")
+TOKEN = os.environ.get("MEALIE_TOKEN", "YOUR_MEALIE_API_TOKEN")
 HEADERS = ["-H", f"Authorization: Bearer {TOKEN}", "-H", "Content-Type: application/json"]
 
 def get(path):
@@ -34,6 +34,7 @@ def put(path, payload):
 # queryFilterString uses: tags.slug IN ["slug1","slug2"] or categories.slug IN ["slug"]
 # Multiple tag conditions use AND/OR logic
 COOKBOOKS = [
+    # Method
     {
         "name": "Instant Pot",
         "description": "All Instant Pot and pressure cooker recipes",
@@ -49,15 +50,42 @@ COOKBOOKS = [
         "description": "Simple weeknight dinners and comfort food",
         "queryFilterString": 'tags.slug IN ["weeknight", "comfort-food"]',
     },
-    {
-        "name": "Healthy Recipes",
-        "description": "Mediterranean-friendly, lighter meals",
-        "queryFilterString": 'tags.slug IN ["vegetarian", "vegan", "salad"]',
-    },
+    # Nutrition-based
     {
         "name": "Low Calorie",
         "description": "Under 400 calories per serving",
         "queryFilterString": 'nutrition.calories IS NOT NULL AND nutrition.calories < "400"',
+    },
+    {
+        "name": "High Protein",
+        "description": "25g or more protein per serving",
+        "queryFilterString": 'nutrition.proteinContent IS NOT NULL AND nutrition.proteinContent >= "25"',
+    },
+    {
+        "name": "Low Carb",
+        "description": "Under 20g carbs per serving (keto-friendly)",
+        "queryFilterString": 'nutrition.carbohydrateContent IS NOT NULL AND nutrition.carbohydrateContent < "20"',
+    },
+    # Diet
+    {
+        "name": "Vegetarian",
+        "description": "No meat — includes eggs and dairy",
+        "queryFilterString": 'tags.slug IN ["vegetarian"]',
+    },
+    {
+        "name": "Vegan",
+        "description": "Fully plant-based recipes",
+        "queryFilterString": 'tags.slug IN ["vegan"]',
+    },
+    {
+        "name": "Mediterranean",
+        "description": "Fish, seafood, vegetables, olive oil, legumes",
+        "queryFilterString": 'tags.slug IN ["salmon", "seafood", "greek", "middle-eastern", "vegetarian"]',
+    },
+    {
+        "name": "Healthy Recipes",
+        "description": "Lighter, Mediterranean-friendly meals",
+        "queryFilterString": 'tags.slug IN ["vegetarian", "vegan", "salad"]',
     },
 ]
 

@@ -4,12 +4,12 @@ Fetch full recipe details (instructions + ingredients) for tool detection.
 Saves mealie_full.json for analysis.
 """
 
-import json
+import json, os, os
 import subprocess
 import time
 
-MEALIE_URL = "https://your-mealie-instance.com"
-TOKEN = "YOUR_MEALIE_API_TOKEN"
+MEALIE_URL = os.environ.get("MEALIE_URL", "https://your-mealie-instance.com")
+TOKEN = os.environ.get("MEALIE_TOKEN", "YOUR_MEALIE_API_TOKEN")
 
 def get(path):
     r = subprocess.run(

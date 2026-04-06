@@ -30,14 +30,33 @@ No pip dependencies — uses only Python stdlib and `curl`.
    cd mealie-enrich
    ```
 
-2. Set your credentials as environment variables (add to `~/.zshrc` or `~/.bashrc` to make permanent):
+2. Generate a Mealie API token at: **Your Mealie → Settings → API Tokens → Create**
+
+3. Copy `.env.example` to `.env` and fill in your values:
+   ```bash
+   cp .env.example .env
+   ```
+   ```
+   MEALIE_URL=https://your-mealie-instance.com
+   MEALIE_TOKEN=your-mealie-api-token
+   ANTHROPIC_API_KEY=your-anthropic-api-key
+   ```
+
+4. Export the variables in your shell. The easiest way is to add them permanently to `~/.zshrc` (Mac) or `~/.bashrc` (Linux):
+   ```bash
+   echo 'export MEALIE_URL="https://your-mealie-instance.com"' >> ~/.zshrc
+   echo 'export MEALIE_TOKEN="your-mealie-api-token"' >> ~/.zshrc
+   echo 'export ANTHROPIC_API_KEY="your-anthropic-api-key"' >> ~/.zshrc
+   source ~/.zshrc
+   ```
+   Or export them just for the current session:
    ```bash
    export MEALIE_URL="https://your-mealie-instance.com"
    export MEALIE_TOKEN="your-mealie-api-token"
    export ANTHROPIC_API_KEY="your-anthropic-api-key"
    ```
 
-3. Generate a Mealie API token at: **Settings → API Tokens → Create**
+> **Note:** All scripts read credentials from environment variables. If you see `0 recipes` or empty results, your env vars are not set — run `echo $MEALIE_URL` to verify.
 
 ## Usage
 
@@ -82,11 +101,21 @@ Cookbooks are created with dynamic filters and update automatically as you add n
 
 | Cookbook | Filter |
 |---|---|
-| Instant Pot | Recipes tagged `instant-pot` or `pressure-cooker` |
-| Quick Recipes | Recipes tagged `quick` |
-| Easy Recipes | Recipes tagged `weeknight` or `comfort-food` |
-| Healthy Recipes | Recipes tagged `vegetarian`, `vegan`, or `salad` |
-| Low Calorie | Recipes with nutrition data under 400 calories per serving |
+| **Method** | |
+| Instant Pot | Tagged `instant-pot` or `pressure-cooker` |
+| Quick Recipes | Tagged `quick` |
+| Easy Recipes | Tagged `weeknight` or `comfort-food` |
+| **Nutrition** | |
+| Low Calorie | Under 400 calories per serving |
+| High Protein | 25g or more protein per serving |
+| Low Carb | Under 20g carbs per serving (keto-friendly) |
+| **Diet** | |
+| Vegetarian | Tagged `vegetarian` |
+| Vegan | Tagged `vegan` |
+| Mediterranean | Tagged `salmon`, `seafood`, `greek`, or `middle-eastern` |
+| Healthy Recipes | Tagged `vegetarian`, `vegan`, or `salad` |
+
+The three nutrition-based cookbooks (Low Calorie, High Protein, Low Carb) automatically grow as the nutrition script fills in more recipes.
 
 ## Tag taxonomy
 

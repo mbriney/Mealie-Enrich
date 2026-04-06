@@ -1,0 +1,20 @@
+# Credentials — never commit these
+.env
+
+# Progress files (contain your recipe slugs)
+mealie_enrich_progress.json
+mealie_nutrition_progress.json
+mealie_parse_progress.json
+mealie_yield_times_progress.json
+
+# Generated data files from your instance
+mealie_report.json
+mealie_full.json
+mealie_ingredients.json
+
+# Python
+*.pyc
+__pycache__/
+
+# macOS
+.DS_Store

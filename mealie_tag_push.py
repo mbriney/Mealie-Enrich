@@ -5,12 +5,12 @@ Applies AI-generated tags and categories to all 654 recipes.
 Usage: python3 mealie_tag_push.py
 """
 
-import json
+import json, os, os
 import subprocess
 import time
 
-MEALIE_URL = "https://your-mealie-instance.com"
-TOKEN = "YOUR_MEALIE_API_TOKEN"
+MEALIE_URL = os.environ.get("MEALIE_URL", "https://your-mealie-instance.com")
+TOKEN = os.environ.get("MEALIE_TOKEN", "YOUR_MEALIE_API_TOKEN")
 
 HEADERS = ["-H", f"Authorization: Bearer {TOKEN}", "-H", "Content-Type: application/json"]
 

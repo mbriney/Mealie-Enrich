@@ -6,11 +6,11 @@ Fix: get_or_create units same as foods, or skip unit if can't resolve.
 Resume-safe. Run with: python3 mealie_parse_ingredients.py
 """
 
-import json, subprocess, time, os
+import json, os, subprocess, time, os
 from urllib.parse import quote_plus
 
-MEALIE_URL = "https://your-mealie-instance.com"
-TOKEN = "YOUR_MEALIE_API_TOKEN"
+MEALIE_URL = os.environ.get("MEALIE_URL", "https://your-mealie-instance.com")
+TOKEN = os.environ.get("MEALIE_TOKEN", "YOUR_MEALIE_API_TOKEN")
 HEADERS = ["-H", f"Authorization: Bearer {TOKEN}", "-H", "Content-Type: application/json"]
 PROGRESS_FILE = "mealie_parse_progress.json"
 

@@ -5,12 +5,12 @@ Pulls all ingredient data from every recipe for Foods analysis.
 Usage: python3 mealie_fetch_ingredients.py
 """
 
-import json
+import json, os, os
 import subprocess
 import time
 
-MEALIE_URL = "https://your-mealie-instance.com"
-TOKEN = "YOUR_MEALIE_API_TOKEN"
+MEALIE_URL = os.environ.get("MEALIE_URL", "https://your-mealie-instance.com")
+TOKEN = os.environ.get("MEALIE_TOKEN", "YOUR_MEALIE_API_TOKEN")
 
 def get(path):
     r = subprocess.run(

@@ -1816,11 +1816,30 @@ def step_nutrition(progress, all_slugs):
 # ─────────────────────────────────────────────
 
 COOKBOOKS = [
-    {"name": "Instant Pot",     "description": "All Instant Pot and pressure cooker recipes",  "queryFilterString": 'tags.slug IN ["instant-pot", "pressure-cooker"]'},
-    {"name": "Quick Recipes",   "description": "Ready in 30 minutes or less",                  "queryFilterString": 'tags.slug IN ["quick"]'},
-    {"name": "Easy Recipes",    "description": "Simple weeknight dinners and comfort food",     "queryFilterString": 'tags.slug IN ["weeknight", "comfort-food"]'},
-    {"name": "Healthy Recipes", "description": "Mediterranean-friendly, lighter meals",         "queryFilterString": 'tags.slug IN ["vegetarian", "vegan", "salad"]'},
-    {"name": "Low Calorie",     "description": "Under 400 calories per serving",                "queryFilterString": 'nutrition.calories IS NOT NULL AND nutrition.calories < "400"'},
+    # Method
+    {"name": "Instant Pot",     "description": "All Instant Pot and pressure cooker recipes",
+     "queryFilterString": 'tags.slug IN ["instant-pot", "pressure-cooker"]'},
+    {"name": "Quick Recipes",   "description": "Ready in 30 minutes or less",
+     "queryFilterString": 'tags.slug IN ["quick"]'},
+    {"name": "Easy Recipes",    "description": "Simple weeknight dinners and comfort food",
+     "queryFilterString": 'tags.slug IN ["weeknight", "comfort-food"]'},
+    # Nutrition-based
+    {"name": "Low Calorie",     "description": "Under 400 calories per serving",
+     "queryFilterString": 'nutrition.calories IS NOT NULL AND nutrition.calories < "400"'},
+    {"name": "High Protein",    "description": "25g or more protein per serving",
+     "queryFilterString": 'nutrition.proteinContent IS NOT NULL AND nutrition.proteinContent >= "25"'},
+    {"name": "Low Carb",        "description": "Under 20g carbs per serving (keto-friendly)",
+     "queryFilterString": 'nutrition.carbohydrateContent IS NOT NULL AND nutrition.carbohydrateContent < "20"'},
+    # Diet
+    {"name": "Vegetarian",      "description": "No meat — includes eggs and dairy",
+     "queryFilterString": 'tags.slug IN ["vegetarian"]'},
+    {"name": "Vegan",           "description": "Fully plant-based recipes",
+     "queryFilterString": 'tags.slug IN ["vegan"]'},
+    {"name": "Mediterranean",   "description": "Fish, seafood, vegetables, olive oil, legumes",
+     "queryFilterString": 'tags.slug IN ["salmon", "seafood", "greek", "middle-eastern", "vegetarian"]'},
+    # Healthy catch-all (kept for backwards compatibility)
+    {"name": "Healthy Recipes", "description": "Lighter, Mediterranean-friendly meals",
+     "queryFilterString": 'tags.slug IN ["vegetarian", "vegan", "salad"]'},
 ]
 
 def step_cookbooks():
@@ -1838,21 +1857,21 @@ def step_cookbooks():
             api_put(f"/api/households/cookbooks/{book_id}", {
                 "id": book_id, "name": name,
                 "description": cb["description"],
-                "public": False,
+                "public": True,
                 "queryFilterString": cb["queryFilterString"],
             })
             print(f"  updated: {name!r}")
         else:
             result = api_post("/api/households/cookbooks", {
                 "name": name, "description": cb["description"],
-                "public": False, "queryFilterString": "",
+                "public": True, "queryFilterString": "",
             })
             if "id" in result:
                 book_id = result["id"]
                 api_put(f"/api/households/cookbooks/{book_id}", {
                     "id": book_id, "name": name,
                     "description": cb["description"],
-                    "public": False,
+                    "public": True,
                     "queryFilterString": cb["queryFilterString"],
                 })
                 print(f"  created: {name!r}")

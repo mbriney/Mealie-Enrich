@@ -108,7 +108,7 @@ def main():
         result = post("/api/households/cookbooks", {
             "name": name,
             "description": cookbook["description"],
-            "public": False,
+            "public": True,
             "queryFilterString": "",
         })
 
@@ -123,7 +123,7 @@ def main():
             "id": book_id,
             "name": name,
             "description": cookbook["description"],
-            "public": False,
+            "public": True,
             "queryFilterString": cookbook["queryFilterString"],
         })
 

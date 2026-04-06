@@ -1,6 +1,6 @@
 # mealie-enrich
 
-A collection of scripts to automatically enrich your [Mealie](https://mealie.io) recipe library with tags, categories, tools, ingredients, nutrition data, and smart cookbooks.
+A collection of scripts to automatically enrich your [Mealie](https://mealie.io) recipe library with tags, categories, tools, ingredients, nutrition data, yield/times, and smart cookbooks.
 
 ## What it does
 
@@ -10,14 +10,17 @@ A collection of scripts to automatically enrich your [Mealie](https://mealie.io)
 | **Tools** | Detects required equipment from instruction text (Instant Pot, Dutch Oven, Wok, Whisk, etc.) |
 | **Ingredients / Foods** | Parses ingredient lines using Mealie's NLP parser and links them to the Foods database |
 | **Nutrition** | Estimates calories and macros using Claude AI |
-| **Cookbooks** | Creates dynamic cookbooks (Instant Pot, Quick, Healthy, Low Calorie, etc.) that auto-update |
+| **Yield & Times** | Estimates servings, prep time, and cook time; normalizes inconsistent formatting |
+| **Cookbooks** | Creates dynamic cookbooks that auto-update as you add recipes |
 
 ## Requirements
 
 - Python 3.8+
 - A running [Mealie](https://mealie.io) instance
 - A Mealie API token (Settings → API Tokens)
-- An [Anthropic API key](https://console.anthropic.com) (for nutrition estimation only)
+- An [Anthropic API key](https://console.anthropic.com) (for nutrition and yield/time estimation)
+
+No pip dependencies — uses only Python stdlib and `curl`.
 
 ## Setup
 
@@ -27,14 +30,14 @@ A collection of scripts to automatically enrich your [Mealie](https://mealie.io)
    cd mealie-enrich
    ```
 
-2. Set your credentials as environment variables:
+2. Set your credentials as environment variables (add to `~/.zshrc` or `~/.bashrc` to make permanent):
    ```bash
    export MEALIE_URL="https://your-mealie-instance.com"
-   export MEALIE_TOKEN="your-api-token-here"
-   export ANTHROPIC_API_KEY="your-anthropic-key-here"  # only needed for nutrition
+   export MEALIE_TOKEN="your-mealie-api-token"
+   export ANTHROPIC_API_KEY="your-anthropic-api-key"
    ```
 
-   Or edit `mealie_enrich.py` directly and set `MEALIE_URL` and `TOKEN` at the top.
+3. Generate a Mealie API token at: **Settings → API Tokens → Create**
 
 ## Usage
 
@@ -44,7 +47,7 @@ A collection of scripts to automatically enrich your [Mealie](https://mealie.io)
 python3 mealie_enrich.py
 ```
 
-This runs all steps in order and skips anything already enriched. Safe to re-run anytime — progress is saved to `mealie_enrich_progress.json`.
+Runs all steps in order. Skips anything already enriched. Safe to re-run anytime — progress is saved to `mealie_enrich_progress.json`.
 
 ### Run a single step
 
@@ -53,25 +56,29 @@ python3 mealie_enrich.py --step tags
 python3 mealie_enrich.py --step tools
 python3 mealie_enrich.py --step ingredients
 python3 mealie_enrich.py --step nutrition
+python3 mealie_enrich.py --step yield_times
 python3 mealie_enrich.py --step cookbooks
 ```
 
-### Individual scripts (for initial bulk enrichment)
+### Individual scripts
+
+Useful for initial bulk enrichment or running standalone:
 
 | Script | Description |
 |---|---|
 | `mealie_audit.py` | Generates a JSON report of gaps in your library |
-| `mealie_tag_push.py` | Pushes pre-built tag/category assignments (654 recipes) |
-| `mealie_tools_push.py` | Pushes pre-built tool assignments (617 recipes) |
-| `mealie_parse_ingredients.py` | Parses and links all ingredient lines to Foods |
+| `mealie_tag_push.py` | Pushes pre-built tag/category assignments |
+| `mealie_tools_push.py` | Pushes pre-built tool assignments |
+| `mealie_parse_ingredients.py` | Parses and links all ingredient lines to Foods database |
 | `mealie_nutrition.py` | Fills missing nutrition data via AI estimation |
+| `mealie_yield_times.py` | Fills missing yield/servings and prep/cook times via AI |
 | `mealie_cookbooks.py` | Creates/updates dynamic cookbooks |
 | `mealie_fetch_full.py` | Fetches full recipe details including instruction text |
 | `mealie_fetch_ingredients.py` | Fetches ingredient data for analysis |
 
 ## Cookbooks
 
-The following cookbooks are created automatically with dynamic filters:
+Cookbooks are created with dynamic filters and update automatically as you add new recipes:
 
 | Cookbook | Filter |
 |---|---|
@@ -79,9 +86,7 @@ The following cookbooks are created automatically with dynamic filters:
 | Quick Recipes | Recipes tagged `quick` |
 | Easy Recipes | Recipes tagged `weeknight` or `comfort-food` |
 | Healthy Recipes | Recipes tagged `vegetarian`, `vegan`, or `salad` |
-| Low Calorie | Recipes with nutrition data and under 400 calories per serving |
-
-Cookbooks update automatically as you add new recipes and run the enricher.
+| Low Calorie | Recipes with nutrition data under 400 calories per serving |
 
 ## Tag taxonomy
 
@@ -97,19 +102,28 @@ Chicken · Beef · Pork · Salmon · Shrimp · Lamb · Seafood · Turkey · Eggs
 ### Other
 Quick · Weeknight · Spicy · Meal Prep · Holiday · Pasta · Noodles · Rice · Tacos · Sandwich · Meatballs · Curry · BBQ · Comfort Food
 
+## Tools detected
+
+Equipment and utensils detected automatically from instruction text:
+
+**Equipment:** Instant Pot · Pressure Cooker · Slow Cooker · Air Fryer · Sheet Pan · Dutch Oven · Cast Iron Skillet · Wok · Grill · Blender · Immersion Blender · Food Processor · Stand Mixer · Skillet · Stockpot · Saucepan · Bundt Pan · Baking Dish · Mortar and Pestle · Steamer · Rice Cooker
+
+**Utensils:** Whisk · Wooden Spoon · Spatula · Tongs · Ladle · Colander · Cutting Board · Chef's Knife · Box Grater · Microplane · Mandoline · Rolling Pin · Pastry Brush · Thermometer · Mixing Bowl · Zester · Peeler · Spider/Skimmer · Salad Spinner · Kitchen Shears · Meat Mallet · Wire Rack · Parchment Paper · Aluminum Foil · Plastic Wrap
+
 ## Notes
 
-- **Nutrition estimates** are AI-generated approximations — useful for planning, not clinical use.
-- The tag/category and tool assignments embedded in `mealie_tag_push.py` and `mealie_tools_push.py` were generated for a specific library of 654 recipes. For new recipes, `mealie_enrich.py` detects tools automatically from instructions and can be extended to classify tags via the Claude API.
-- Ingredient parsing uses Mealie's built-in NLP parser — quality depends on how well-formatted your ingredient lines are.
+- **Nutrition and yield/time estimates** are AI-generated approximations — useful for planning, not clinical use.
+- The tag/category and tool assignments embedded in the push scripts were generated for a specific recipe library. For new recipes, `mealie_enrich.py` detects tools automatically from instructions. Tag classification for genuinely new recipes falls back to skipping — contributions welcome.
+- Ingredient parsing uses Mealie's built-in NLP parser. Quality depends on how well-formatted your ingredient lines are.
+- After running the ingredient parser, units are also created in Mealie's Units database and linked to ingredients, enabling accurate recipe scaling.
 
 ## Contributing
 
 PRs welcome. Particularly interested in:
-- Better tag classification for new recipes
+- AI-powered tag classification for new recipes not in the embedded dataset
 - Additional cookbook templates
-- Support for `requests` library instead of `curl`
-- A proper CLI with `argparse`
+- Support for `requests` library as an alternative to `curl`
+- A proper CLI with `argparse` and `--dry-run` support
 
 ## License
 

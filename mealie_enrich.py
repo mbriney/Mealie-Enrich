@@ -16,6 +16,7 @@ Usage: python3 mealie_enrich.py
        python3 mealie_enrich.py --step tools
        python3 mealie_enrich.py --step ingredients
        python3 mealie_enrich.py --step nutrition
+       python3 mealie_enrich.py --step yield_times
        python3 mealie_enrich.py --step cookbooks
 """
 
@@ -1862,6 +1863,124 @@ def step_cookbooks():
 
 
 # ─────────────────────────────────────────────
+# STEP 6: YIELD, SERVINGS & TIMES
+# ─────────────────────────────────────────────
+
+def step_yield_times(progress, all_slugs):
+    print("\n" + "="*50)
+    print("STEP 6: Yield, Servings & Times")
+    print("="*50)
+
+    if "yield_times" not in progress:
+        progress["yield_times"] = {"done": [], "stats": {"estimated": 0, "normalized": 0, "skipped": 0, "failed": 0}}
+
+    done  = set(progress["yield_times"]["done"])
+    stats = progress["yield_times"]["stats"]
+    remaining = [(s, n) for s, n in all_slugs if s not in done]
+    print(f"  {len(done)} already done, {len(remaining)} remaining\n")
+
+    for i, (slug, name) in enumerate(remaining):
+        print(f"  [{i+1}/{len(remaining)}] {name}")
+
+        recipe = api_get(f"/api/recipes/{slug}")
+        if not recipe:
+            done.add(slug); progress["yield_times"]["done"] = list(done); save_progress(progress); continue
+
+        current_yield = recipe.get("recipeYield") or ""
+        current_prep  = recipe.get("prepTime")    or ""
+        current_cook  = recipe.get("cookTime")    or ""
+        current_total = recipe.get("totalTime")   or ""
+        categories    = [c["name"] for c in (recipe.get("recipeCategory") or [])]
+        tags          = [t["name"] for t in (recipe.get("tags") or [])]
+
+        needs_times    = not current_prep and not current_cook and not current_total
+        needs_servings = not current_yield or not re.search(r"\d", current_yield)
+
+        patch = {}
+
+        # Normalize existing time casing regardless
+        for field, val in [("prepTime", current_prep), ("cookTime", current_cook), ("totalTime", current_total)]:
+            if val:
+                normed = val.strip().lower()
+                if normed != val:
+                    patch[field] = normed
+
+        if needs_times or needs_servings:
+            print(f"    Estimating (times={'yes' if needs_times else 'no'}, servings={'yes' if needs_servings else 'no'})...")
+            prompt = (
+                f'For the recipe "{name}"'
+                f' (categories: {", ".join(categories) or "unknown"}, tags: {", ".join(tags[:5]) or "unknown"}),\n'
+                f'estimate realistic values for a home cook.\n\n'
+                f'Respond ONLY with a JSON object with these exact keys:\n'
+                f'  servings: integer\n'
+                f'  prepTime: string like "15 minutes" or "1 hour" (null if no prep needed)\n'
+                f'  cookTime: string like "30 minutes" or "1 hour 30 minutes" (null if no cooking)\n'
+                f'  totalTime: string combining prep + cook\n\n'
+                f'Example: {{"servings":4,"prepTime":"15 minutes","cookTime":"30 minutes","totalTime":"45 minutes"}}'
+            )
+            r = subprocess.run(
+                ["curl", "-s", "-X", "POST",
+                 "-H", "Content-Type: application/json",
+                 "-H", f"x-api-key: {os.environ.get('ANTHROPIC_API_KEY', '')}",
+                 "-H", "anthropic-version: 2023-06-01",
+                 "--data", json.dumps({
+                     "model": "claude-sonnet-4-20250514",
+                     "max_tokens": 150,
+                     "messages": [{"role": "user", "content": prompt}]
+                 }),
+                 "https://api.anthropic.com/v1/messages"],
+                capture_output=True, text=True, timeout=30
+            )
+            est = None
+            try:
+                data = json.loads(r.stdout)
+                text = data["content"][0]["text"].strip().replace("```json","").replace("```","").strip()
+                est = json.loads(text)
+            except:
+                pass
+
+            if est:
+                if needs_servings and est.get("servings"):
+                    try:
+                        n = int(float(str(est["servings"])))
+                        patch["recipeYield"] = f"{n} servings"
+                    except:
+                        pass
+                if needs_times:
+                    if est.get("prepTime"):  patch["prepTime"]  = est["prepTime"].strip().lower()
+                    if est.get("cookTime"):  patch["cookTime"]  = est["cookTime"].strip().lower()
+                    if est.get("totalTime"): patch["totalTime"] = est["totalTime"].strip().lower()
+                stats["estimated"] += 1
+            else:
+                print(f"    WARN: AI returned no data")
+                stats["failed"] += 1
+
+        if patch:
+            result = api_patch(f"/api/recipes/{slug}", patch)
+            if "id" in result or "slug" in result:
+                parts = []
+                if "recipeYield" in patch: parts.append(f"yield={patch['recipeYield']!r}")
+                if "prepTime"    in patch: parts.append(f"prep={patch['prepTime']!r}")
+                if "cookTime"    in patch: parts.append(f"cook={patch['cookTime']!r}")
+                if "totalTime"   in patch: parts.append(f"total={patch['totalTime']!r}")
+                print(f"    ok — {', '.join(parts)}")
+            else:
+                print(f"    WARN patch failed: {str(result)[:100]}")
+                stats["failed"] += 1
+        else:
+            print(f"    SKIP: already complete")
+            stats["skipped"] += 1
+
+        done.add(slug)
+        progress["yield_times"]["done"]  = list(done)
+        progress["yield_times"]["stats"] = stats
+        save_progress(progress)
+        time.sleep(0.4)
+
+    print(f"\n  Yield/times done — estimated: {stats['estimated']}, normalized: {stats['normalized']}, skipped: {stats['skipped']}, failed: {stats['failed']}")
+
+
+# ─────────────────────────────────────────────
 # MAIN
 # ─────────────────────────────────────────────
 
@@ -1898,6 +2017,9 @@ def main():
 
     if not step_filter or step_filter == "nutrition":
         step_nutrition(progress, all_slugs)
+
+    if not step_filter or step_filter == "yield_times":
+        step_yield_times(progress, all_slugs)
 
     if not step_filter or step_filter == "cookbooks":
         step_cookbooks()
